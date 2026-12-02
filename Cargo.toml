@@ -1,6 +1,6 @@
 [package]
 name = "switcherust"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "switcherust, the Rust Switcher: a fast, keyboard-driven window switcher for Windows"
 repository = "https://github.com/larrye11ison/switcherust"
