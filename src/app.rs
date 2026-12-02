@@ -380,7 +380,11 @@ unsafe extern "system" fn ll_keyboard(code: i32, wp: WPARAM, lp: LPARAM) -> LRES
             unsafe { PostMessageW(target, WM_APP_HOOK_TAB, (shift as usize) | ((ctrl as usize) << 1), 0) };
             return 1;
         }
-        if up && (k.vkCode == VK_LMENU as u32 || k.vkCode == VK_RMENU as u32 || k.vkCode == VK_MENU as u32) {
+        // Only a real Alt release ends an Alt+Tab session; injected ones (ours or other apps') don't.
+        if up
+            && (k.flags & LLKHF_INJECTED) == 0
+            && (k.vkCode == VK_LMENU as u32 || k.vkCode == VK_RMENU as u32 || k.vkCode == VK_MENU as u32)
+        {
             unsafe { PostMessageW(target, WM_APP_HOOK_ALT_UP, 0, 0) };
         }
     }
@@ -1485,26 +1489,27 @@ fn force_foreground(h: HWND) {
         if SetForegroundWindow(h) != 0 && GetForegroundWindow() == h {
             return;
         }
+        // Windows refuses SetForegroundWindow unless this process sent the last input. A
+        // keyboard hook doesn't count, so Alt+Tab often lands here. A zero-length mouse event
+        // satisfies the rule without touching keyboard state. (This used to inject an Alt tap,
+        // whose key-up looked like "Alt released" and ended the Alt+Tab session instantly.)
+        let mut input: INPUT = std::mem::zeroed();
+        input.r#type = INPUT_MOUSE;
+        SendInput(1, &input, std::mem::size_of::<INPUT>() as i32);
+        if SetForegroundWindow(h) != 0 && GetForegroundWindow() == h {
+            plog("force_foreground: ok after dummy input");
+            SetFocus(h);
+            return;
+        }
         let fg = GetForegroundWindow();
         let fg_thread = GetWindowThreadProcessId(fg, std::ptr::null_mut());
         let me = GetCurrentThreadId();
-        if fg_thread != 0 && fg_thread != me {
-            AttachThreadInput(me, fg_thread, 1);
+        if fg_thread != 0 && fg_thread != me && AttachThreadInput(me, fg_thread, 1) != 0 {
             SetForegroundWindow(h);
             BringWindowToTop(h);
             AttachThreadInput(me, fg_thread, 0);
         }
-        if GetForegroundWindow() != h {
-            // Last resort: a synthetic Alt tap lifts the foreground lock.
-            let mut inputs: [INPUT; 2] = std::mem::zeroed();
-            inputs[0].r#type = INPUT_KEYBOARD;
-            inputs[0].Anonymous.ki.wVk = VK_MENU;
-            inputs[1].r#type = INPUT_KEYBOARD;
-            inputs[1].Anonymous.ki.wVk = VK_MENU;
-            inputs[1].Anonymous.ki.dwFlags = KEYEVENTF_KEYUP;
-            SendInput(2, inputs.as_ptr(), std::mem::size_of::<INPUT>() as i32);
-            SetForegroundWindow(h);
-        }
+        plog(&format!("force_foreground: fallback, foreground={}", GetForegroundWindow() == h));
         SetFocus(h);
     }
 }
