@@ -1,0 +1,17 @@
+# release-plz: https://release-plz.dev/docs/config
+#
+# Flow: every push to `main` updates an open "release PR" that bumps the version in
+# Cargo.toml and updates CHANGELOG.md from Conventional Commits (feat:, fix:, feat!: ...).
+# Merging that PR tags `vX.Y.Z` and creates the GitHub Release; the workflow then builds
+# switcherust.exe on Windows and attaches it to the release.
+
+[workspace]
+# switcherust ships as a Windows exe on GitHub Releases, not on crates.io:
+# take the current version from git tags instead of the crates.io registry.
+git_only = true
+# cargo-semver-checks only applies to libraries.
+semver_check = false
+git_tag_name = "v{{ version }}"
+git_release_enable = true
+changelog_update = true
+pr_labels = ["release"]
