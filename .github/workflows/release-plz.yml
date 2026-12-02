@@ -14,6 +14,7 @@ jobs:
     if: ${{ github.repository_owner == 'larrye11ison' }}
     permissions:
       contents: write
+      pull-requests: read
     outputs:
       releases_created: ${{ steps.release-plz.outputs.releases_created }}
       tag: ${{ fromJSON(steps.release-plz.outputs.releases || '[]')[0].tag }}
