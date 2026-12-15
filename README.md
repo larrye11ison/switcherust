@@ -1,46 +1,41 @@
 # switcherust, the Rust Switcher
 
-A fast, keyboard-driven window switcher for Windows, written in Rust.
+Are you like me and Batman? Did the default Windows task switching interface (alt-tab) kill your parents? Did you
+try the "Window Walker" add-in to PowerToys' launcher, only to find that it **literally** gave you rectal
+cancer, murdered your children, and was ultimately responsible for bringing about "the Gen Z stare"?
+
+Maybe try switcherust -- a fast, keyboard-driven window switcher for Windows. Not only will it never harm your 
+offspring, it has the added benefit that you'll never guess the language that was used to build it.
+
 Press a shortcut, type a few letters of any window's title (or app name, or even a browser tab), and press Enter.
 
 switcherust is a ground-up rewrite inspired by [Switcheroo](https://github.com/kvakulo/Switcheroo) and its forks. It keeps the familiar workflow and adds speed, a discoverable settings window, theme support, a choice of documented matching algorithms, and browser-tab search.
 
 ![The switcher in dark mode](docs/screenshots/switcher-dark.png)
 
-> Screenshots use made-up window titles. The switcher images are rendered off-screen by the app itself (`switcherust.exe --render-demo <dir>`).
-
 ---
 
 ## Features
 
 ### Fast by design
-- **Native Win32 + GDI popup**: no UI framework, no runtime. The popup window, fonts and back-buffer are created once at startup and reused, so showing the switcher costs one `EnumWindows` pass and one paint.
-- **Small resident footprint**: the tray process uses about 15 MB of RAM. The settings window is a **separate process** (`switcherust.exe --settings`), so its UI toolkit is never loaded while you're just switching.
-- **Never blocked by a hung app**: process names and icons are cached. Uncached icons are fetched *after* the first paint with a 25 ms-bounded `SendMessageTimeout`.
-- **Browser tabs on a background thread**: the popup never waits for them (see below).
-- Release builds use fat LTO, `codegen-units = 1` and `panic = "abort"`.
+Native Win32 + GDI. Tiny footprint (generally about 15 MB of RAM). Never blocked by hung apps. Scans browser tabs on a background thread. 
+Optimised release builds (fat LTO, `codegen-units = 1` and `panic = "abort"`).
 
 ### Search that fits how you type
 ![Fuzzy search: "vsc" finds Visual Studio Code](docs/screenshots/search-fuzzy-dark.png)
 
-- **13 matching algorithms** to choose from, each documented *inside the app* with a description, how it scores, strengths and weaknesses, and live examples (see [Matching algorithms](#matching-algorithms)).
+- **13 matching algorithms** to choose from, each documented in the app.
 - **Multi-word search**: space-separated words match independently, in any order, against either the window title or the app name. `ed outl` finds an Outlook tab in Edge.
-- **Highlighting** of the exact characters that matched, in your Windows accent color.
+- **Highlighting** of matched characters.
 - Tweaks: smart case, accent folding (`cafe` → `Café`), search target (title / app / both), app-name weight, minimum score per algorithm, keep recency order, and per-algorithm parameters (fuzzy bonuses and gap penalty, Jaro-Winkler prefix scale, prefix-of-any-word).
-- **A real Windows text box** for the query: caret movement, Shift/Ctrl selection, Ctrl+A, undo, clipboard, right-click menu, IME. Ctrl+Backspace deletes a word.
 
 ### Browser tab search (opt-in)
+Finds open **tabs** in Chrome, Edge, Brave, Vivaldi, Opera and Firefox (the list is editable), and switches straight to the tab.
+
 ![Multi-word search across a window and a browser tab](docs/screenshots/search-words-tabs-light.png)
 
-- Finds open **tabs** in Chrome, Edge, Brave, Vivaldi, Opera and Firefox (the list is editable), and switches straight to the tab.
-- Uses Windows **UI Automation** to read each browser's tab strip on a background thread. The popup appears immediately with windows, and tabs are merged in when the scan finishes. The last scan is cached, so tabs are searchable instantly next time.
-- The window's active tab is deduplicated: it is the window's own row.
-- Settings has a **"Scan my browser windows now"** button that lists what was found and how long each window took.
-
-### Settings you can actually find
+### Easy to find Settings
 ![Settings: overview](docs/screenshots/settings-start.png)
-
-The original Switcheroo's options were only reachable from the tray icon's right-click menu. switcherust makes them hard to miss:
 
 - **First run** opens the settings window with a welcome page.
 - **Launching the app again** while it's running opens settings.
