@@ -19,7 +19,7 @@ switcherust is a ground-up rewrite inspired by [Switcheroo](https://github.com/k
 
 ### Fast by design
 Native Win32 + GDI. Tiny footprint (generally about 15 MB of RAM). Never blocked by hung apps. Scans browser tabs on a background thread. 
-Optimised release builds (fat LTO, `codegen-units = 1` and `panic = "abort"`).
+Optimised release builds (fat LTO, `codegen-units = 1` and `panic = "abort"`). Your mom.
 
 ### Search that fits how you type
 ![Fuzzy search: "vsc" finds Visual Studio Code](docs/screenshots/search-fuzzy-dark.png)
